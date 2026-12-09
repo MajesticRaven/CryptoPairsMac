@@ -1,0 +1,5 @@
+// Defaults for unsigned builds. A local .env overrides these settings.
+CRYPTOPAIRS_BUNDLE_ID = com.example.cryptopairs.mac
+CRYPTOPAIRS_APP_GROUP = com.example.cryptopairs.mac
+
+#include? "../.env"

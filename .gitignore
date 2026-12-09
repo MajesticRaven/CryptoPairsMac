@@ -1,0 +1,37 @@
+# macOS
+.DS_Store
+._*
+
+# Xcode and Swift build output
+[Bb]uild/
+[Bb]uilds/
+DerivedData/
+.build/
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+*.app/
+*.appex/
+*.xcarchive/
+*.xcresult/
+*.dSYM/
+*.dSYM.zip
+*.ipa
+*.pkg
+*.dmg
+
+# Xcode user state and local configuration
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.local.xcconfig
+
+# Local environment variables and signing identifiers
+.env
+.env.*
+!.env.example
+
+# Local signing material
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.p8

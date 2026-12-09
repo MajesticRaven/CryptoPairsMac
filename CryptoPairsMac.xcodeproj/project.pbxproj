@@ -1,0 +1,478 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B00000000000000000000010 /* CryptoPairsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000010 /* CryptoPairsApp.swift */; };
+		B00000000000000000000011 /* PriceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* PriceStore.swift */; };
+		B00000000000000000000012 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* ContentView.swift */; };
+		B00000000000000000000013 /* PairEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000013 /* PairEditorView.swift */; };
+		B00000000000000000000014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000014 /* SettingsView.swift */; };
+		B00000000000000000000015 /* WidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000031 /* WidgetIntents.swift */; };
+		B00000000000000000000016 /* PairDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000015 /* PairDetailView.swift */; };
+		B00000000000000000000020 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000020 /* Models.swift */; };
+		B00000000000000000000021 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021 /* SharedStore.swift */; };
+		B00000000000000000000022 /* KrakenAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000022 /* KrakenAPI.swift */; };
+		B00000000000000000000023 /* PriceRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000023 /* PriceRefresh.swift */; };
+		B00000000000000000000024 /* PriceChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000024 /* PriceChart.swift */; };
+		B00000000000000000000025 /* YahooAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000025 /* YahooAPI.swift */; };
+		B00000000000000000000030 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000020 /* Models.swift */; };
+		B00000000000000000000031 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021 /* SharedStore.swift */; };
+		B00000000000000000000032 /* KrakenAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000022 /* KrakenAPI.swift */; };
+		B00000000000000000000033 /* PriceRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000023 /* PriceRefresh.swift */; };
+		B00000000000000000000034 /* PriceChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000024 /* PriceChart.swift */; };
+		B00000000000000000000035 /* YahooAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000025 /* YahooAPI.swift */; };
+		B00000000000000000000040 /* CryptoPairsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000030 /* CryptoPairsWidget.swift */; };
+		B00000000000000000000041 /* WidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000031 /* WidgetIntents.swift */; };
+		B00000000000000000000050 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000042 /* PrivacyInfo.xcprivacy */; };
+		B00000000000000000000051 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000043 /* Assets.xcassets */; };
+		B00000000000000000000052 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000052 /* PrivacyInfo.xcprivacy */; };
+		B00000000000000000000060 /* CryptoPairsWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A00000000000000000000061 /* CryptoPairsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B00000000000000000000101 /* Translations.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000101 /* Translations.swift */; };
+		B00000000000000000000102 /* Translations.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000101 /* Translations.swift */; };
+		B00000000000000000000103 /* Translations.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000102 /* Translations.xcstrings */; };
+		B00000000000000000000104 /* Translations.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000102 /* Translations.xcstrings */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A00000000000000000000070 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C00000000000000000000002;
+			remoteInfo = CryptoPairsWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D00000000000000000000004 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B00000000000000000000060 /* CryptoPairsWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000010 /* CryptoPairsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptoPairsApp.swift; sourceTree = "<group>"; };
+		A00000000000000000000011 /* PriceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceStore.swift; sourceTree = "<group>"; };
+		A00000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A00000000000000000000013 /* PairEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairEditorView.swift; sourceTree = "<group>"; };
+		A00000000000000000000014 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A00000000000000000000015 /* PairDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairDetailView.swift; sourceTree = "<group>"; };
+		A00000000000000000000020 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		A00000000000000000000021 /* SharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStore.swift; sourceTree = "<group>"; };
+		A00000000000000000000022 /* KrakenAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrakenAPI.swift; sourceTree = "<group>"; };
+		A00000000000000000000023 /* PriceRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceRefresh.swift; sourceTree = "<group>"; };
+		A00000000000000000000024 /* PriceChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceChart.swift; sourceTree = "<group>"; };
+		A00000000000000000000025 /* YahooAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YahooAPI.swift; sourceTree = "<group>"; };
+		A00000000000000000000030 /* CryptoPairsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptoPairsWidget.swift; sourceTree = "<group>"; };
+		A00000000000000000000031 /* WidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIntents.swift; sourceTree = "<group>"; };
+		A00000000000000000000040 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A00000000000000000000041 /* CryptoPairs.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CryptoPairs.entitlements; sourceTree = "<group>"; };
+		A00000000000000000000042 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A00000000000000000000043 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A00000000000000000000050 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A00000000000000000000051 /* CryptoPairsWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CryptoPairsWidget.entitlements; sourceTree = "<group>"; };
+		A00000000000000000000052 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A00000000000000000000060 /* CryptoPairs.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CryptoPairs.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000061 /* CryptoPairsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CryptoPairsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000101 /* Translations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translations.swift; sourceTree = "<group>"; };
+		A00000000000000000000102 /* Translations.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Translations.xcstrings; sourceTree = "<group>"; };
+		A00000000000000000000103 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Signing.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D00000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D00000000000000000000006 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E00000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				E00000000000000000000002 /* CryptoPairsApp */,
+				E00000000000000000000003 /* CryptoPairsWidget */,
+				E00000000000000000000004 /* Shared */,
+				A00000000000000000000043 /* Assets.xcassets */,
+				E00000000000000000000006 /* Localization */,
+				A00000000000000000000103 /* Signing.xcconfig */,
+				E00000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E00000000000000000000002 /* CryptoPairsApp */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000010 /* CryptoPairsApp.swift */,
+				A00000000000000000000011 /* PriceStore.swift */,
+				A00000000000000000000012 /* ContentView.swift */,
+				A00000000000000000000013 /* PairEditorView.swift */,
+				A00000000000000000000014 /* SettingsView.swift */,
+				A00000000000000000000015 /* PairDetailView.swift */,
+				A00000000000000000000040 /* Info.plist */,
+				A00000000000000000000041 /* CryptoPairs.entitlements */,
+				A00000000000000000000042 /* PrivacyInfo.xcprivacy */,
+			);
+			path = CryptoPairsApp;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000003 /* CryptoPairsWidget */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000030 /* CryptoPairsWidget.swift */,
+				A00000000000000000000031 /* WidgetIntents.swift */,
+				A00000000000000000000050 /* Info.plist */,
+				A00000000000000000000051 /* CryptoPairsWidget.entitlements */,
+				A00000000000000000000052 /* PrivacyInfo.xcprivacy */,
+			);
+			path = CryptoPairsWidget;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000004 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000020 /* Models.swift */,
+				A00000000000000000000021 /* SharedStore.swift */,
+				A00000000000000000000022 /* KrakenAPI.swift */,
+				A00000000000000000000023 /* PriceRefresh.swift */,
+				A00000000000000000000024 /* PriceChart.swift */,
+				A00000000000000000000025 /* YahooAPI.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000060 /* CryptoPairs.app */,
+				A00000000000000000000061 /* CryptoPairsWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000006 /* Localization */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000101 /* Translations.swift */,
+				A00000000000000000000102 /* Translations.xcstrings */,
+			);
+			path = Localization;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C00000000000000000000001 /* CryptoPairs */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000000000000000000004;
+			buildPhases = (
+				D00000000000000000000001 /* Sources */,
+				D00000000000000000000002 /* Frameworks */,
+				D00000000000000000000003 /* Resources */,
+				D00000000000000000000004 /* Embed App Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				A00000000000000000000071 /* PBXTargetDependency */,
+			);
+			name = CryptoPairs;
+			productName = CryptoPairs;
+			productReference = A00000000000000000000060 /* CryptoPairs.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C00000000000000000000002 /* CryptoPairsWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000000000000000000005;
+			buildPhases = (
+				D00000000000000000000005 /* Sources */,
+				D00000000000000000000006 /* Frameworks */,
+				D00000000000000000000007 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = CryptoPairsWidget;
+			productName = CryptoPairsWidget;
+			productReference = A00000000000000000000061 /* CryptoPairsWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					C00000000000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+						ProvisioningStyle = Automatic;
+						SystemCapabilities = {com.apple.ApplicationGroups.iOS = {enabled = 1; }; };
+					};
+					C00000000000000000000002 = {
+						CreatedOnToolsVersion = 27.0;
+						ProvisioningStyle = Automatic;
+						SystemCapabilities = {com.apple.ApplicationGroups.iOS = {enabled = 1; }; };
+					};
+				};
+			};
+			buildConfigurationList = C00000000000000000000003;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, ru, Base, );
+			mainGroup = E00000000000000000000001;
+			productRefGroup = E00000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C00000000000000000000001 /* CryptoPairs */,
+				C00000000000000000000002 /* CryptoPairsWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D00000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000050 /* PrivacyInfo.xcprivacy in Resources */,
+				B00000000000000000000103 /* Translations.xcstrings in Resources */,
+				B00000000000000000000051 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000104 /* Translations.xcstrings in Resources */,
+				B00000000000000000000052 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D00000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000010 /* CryptoPairsApp.swift in Sources */,
+				B00000000000000000000011 /* PriceStore.swift in Sources */,
+				B00000000000000000000012 /* ContentView.swift in Sources */,
+				B00000000000000000000013 /* PairEditorView.swift in Sources */,
+				B00000000000000000000014 /* SettingsView.swift in Sources */,
+				B00000000000000000000015 /* WidgetIntents.swift in Sources */,
+				B00000000000000000000016 /* PairDetailView.swift in Sources */,
+				B00000000000000000000020 /* Models.swift in Sources */,
+				B00000000000000000000021 /* SharedStore.swift in Sources */,
+				B00000000000000000000022 /* KrakenAPI.swift in Sources */,
+				B00000000000000000000023 /* PriceRefresh.swift in Sources */,
+				B00000000000000000000024 /* PriceChart.swift in Sources */,
+				B00000000000000000000101 /* Translations.swift in Sources */,
+				B00000000000000000000025 /* YahooAPI.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000030 /* Models.swift in Sources */,
+				B00000000000000000000031 /* SharedStore.swift in Sources */,
+				B00000000000000000000032 /* KrakenAPI.swift in Sources */,
+				B00000000000000000000033 /* PriceRefresh.swift in Sources */,
+				B00000000000000000000034 /* PriceChart.swift in Sources */,
+				B00000000000000000000102 /* Translations.swift in Sources */,
+				B00000000000000000000035 /* YahooAPI.swift in Sources */,
+				B00000000000000000000040 /* CryptoPairsWidget.swift in Sources */,
+				B00000000000000000000041 /* WidgetIntents.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A00000000000000000000071 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C00000000000000000000002 /* CryptoPairsWidget */;
+			targetProxy = A00000000000000000000070 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F00000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A00000000000000000000103 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F00000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A00000000000000000000103 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F00000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CryptoPairsApp/CryptoPairs.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CryptoPairsApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", );
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CRYPTOPAIRS_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+			};
+			name = Debug;
+		};
+		F00000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CryptoPairsApp/CryptoPairs.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CryptoPairsApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", );
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CRYPTOPAIRS_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+			};
+			name = Release;
+		};
+		F00000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CryptoPairsWidget/CryptoPairsWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CryptoPairsWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks", );
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CRYPTOPAIRS_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+			};
+			name = Debug;
+		};
+		F00000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CryptoPairsWidget/CryptoPairsWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CryptoPairsWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks", );
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(CRYPTOPAIRS_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C00000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (F00000000000000000000001, F00000000000000000000002, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C00000000000000000000004 = {isa = XCConfigurationList; buildConfigurations = (F00000000000000000000003, F00000000000000000000004, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C00000000000000000000005 = {isa = XCConfigurationList; buildConfigurations = (F00000000000000000000005, F00000000000000000000006, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000001 /* Project object */;
+}
