@@ -17,32 +17,39 @@ struct PriceHistory {
     let points: [HistoryPoint]
     let referenceDate: Date
     let isComplete: Bool
+    let minimum: Decimal?
+    let maximum: Decimal?
 
     init(points: [HistoryPoint], quote: Quote?, now: Date = Date()) {
         referenceDate = now
         let start = now.addingTimeInterval(-86_400)
-        var samples = points.filter { $0.date <= now }.sorted { $0.date < $1.date }
-        if let quote, let last = samples.last, quote.receivedAt > last.date,
-           quote.receivedAt.timeIntervalSince(last.date) <= 600, quote.receivedAt <= now {
+        var samples = points.filter { $0.date <= now && !$0.value.isNaN && $0.value > 0 }
+        if zip(samples, samples.dropFirst()).contains(where: { $0.date > $1.date }) {
+            samples.sort { $0.date < $1.date }
+        }
+        if let quote, !quote.value.isNaN, quote.value > 0, let last = samples.last, quote.receivedAt > last.date,
+           quote.receivedAt.timeIntervalSince(last.date) <= MarketHistory.candleInterval, quote.receivedAt <= now {
             samples.append(HistoryPoint(date: quote.receivedAt, value: quote.value))
         }
         let preceding = samples.last { $0.date <= start }
         var visible = samples.filter { $0.date >= start }
         var coversStart = visible.first?.date == start
         if let preceding, let first = visible.first, preceding.date < start, first.date > start,
-           first.date.timeIntervalSince(preceding.date) <= 600 {
+           first.date.timeIntervalSince(preceding.date) <= MarketHistory.candleInterval {
             let elapsed = start.timeIntervalSince(preceding.date)
             let duration = first.date.timeIntervalSince(preceding.date)
             let value = preceding.value + (first.value - preceding.value) * Decimal(elapsed / duration)
             visible.insert(HistoryPoint(date: start, value: value), at: 0)
             coversStart = true
         }
-        let coversEnd = visible.last.map { now.timeIntervalSince($0.date) <= 600 } ?? false
+        let coversEnd = visible.last.map { now.timeIntervalSince($0.date) <= MarketHistory.candleInterval } ?? false
         let hasGap = zip(visible, visible.dropFirst()).contains { earlier, later in
-            later.date.timeIntervalSince(earlier.date) > 600
+            later.date.timeIntervalSince(earlier.date) > MarketHistory.candleInterval
         }
         isComplete = coversStart && coversEnd && !hasGap
         self.points = visible
+        minimum = visible.lazy.map(\.value).min()
+        maximum = visible.lazy.map(\.value).max()
     }
 
     var isPositive: Bool {
@@ -67,32 +74,33 @@ struct PriceHistory {
         guard points.count > 1, let last = points.last else { return [] }
         let chartExpiration = last.date.addingTimeInterval(86_401)
         guard isComplete else { return [chartExpiration] }
-        return [last.date.addingTimeInterval(601), chartExpiration]
+        return [last.date.addingTimeInterval(MarketHistory.candleInterval + 1), chartExpiration]
     }
 }
 
 struct PriceSparkline: View {
     @Environment(\.colorScheme) private var colorScheme
-    let points: [HistoryPoint]
-    let referenceDate: Date
+    let history: PriceHistory
 
     private var color: Color {
-        guard let first = points.first, let last = points.last else { return .secondary }
-        return (last.value >= first.value ? PriceMovement.up : .down).color(in: colorScheme)
+        (history.isPositive ? PriceMovement.up : .down).color(in: colorScheme)
     }
 
     var body: some View {
         GeometryReader { geometry in
-            if points.count > 1, let low = points.map(\.value).min(), let high = points.map(\.value).max() {
+            let points = history.points
+            if points.count > 1, let low = history.minimum, let high = history.maximum {
                 Path { path in
+                    let start = history.referenceDate.addingTimeInterval(-86_400)
+                    let spread = NSDecimalNumber(decimal: high - low).doubleValue
                     for (index, point) in points.enumerated() {
-                        let x = point.date.timeIntervalSince(referenceDate.addingTimeInterval(-86_400)) / 86_400
-                        let fraction = high == low ? 0.5 : NSDecimalNumber(decimal: (point.value - low) / (high - low)).doubleValue
+                        let x = point.date.timeIntervalSince(start) / 86_400
+                        let fraction = spread == 0 ? 0.5 : NSDecimalNumber(decimal: point.value - low).doubleValue / spread
                         let position = CGPoint(
                             x: min(1, max(0, x)) * geometry.size.width,
                             y: 2 + (1 - fraction) * max(0, geometry.size.height - 4)
                         )
-                        if index == 0 || point.date.timeIntervalSince(points[index - 1].date) > 600 { path.move(to: position) }
+                        if index == 0 || point.date.timeIntervalSince(points[index - 1].date) > MarketHistory.candleInterval { path.move(to: position) }
                         else { path.addLine(to: position) }
                     }
                 }

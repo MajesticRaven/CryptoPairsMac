@@ -4,7 +4,7 @@ import WidgetKit
 
 @MainActor
 final class PriceStore: ObservableObject {
-    @Published private(set) var settings = AppSettings()
+    @Published private(set) var settings = AppSettings(pairs: [])
     @Published private(set) var catalog: MarketCatalog?
     @Published private(set) var history = HistoryCache()
     @Published private(set) var cache = QuoteCache(
@@ -18,6 +18,10 @@ final class PriceStore: ObservableObject {
     @Published private(set) var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     private var persistence: SharedStore?
+    private let session: URLSession
+    private let reloadWidget: () -> Void
+    private var loadingTask: Task<Void, Never>?
+    private var selectedPair: TrackedPair?
     private var isActive = false
     private var refreshTask: Task<Void, Never>?
     private var pollingTask: Task<Void, Never>?
@@ -30,8 +34,19 @@ final class PriceStore: ObservableObject {
     private var automaticBackoff: TimeInterval = 0
     private var automaticRetryAt = Date.distantPast
 
-    init() {
+    init(persistence: SharedStore? = nil, session: URLSession = PriceRefresh.priceSession, reloadWidget: @escaping () -> Void = {
+        WidgetCenter.shared.reloadTimelines(ofKind: AppIdentity.widgetKind)
+    }) {
+        self.persistence = persistence
+        self.session = session
+        self.reloadWidget = reloadWidget
         loadStorage()
+    }
+
+    deinit {
+        pollingTask?.cancel()
+        loadingTask?.cancel()
+        refreshTask?.cancel()
     }
 
     var minimumInterval: Int {
@@ -54,31 +69,26 @@ final class PriceStore: ObservableObject {
             pollingTask?.cancel()
             pollingTask = nil
             refreshTask?.cancel()
-            refreshID = nil
             isRefreshing = false
             reloadAfterRefresh = false
-            reloadWidgetIfNeeded()
+            // The reserved Yahoo request may still commit after cancellation.
+            if refreshTask == nil { reloadWidgetIfNeeded() }
             return
         }
 
         isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
         loadStorage()
-        if let refreshTask, refreshTask.isCancelled {
-            Task { [weak self] in
-                await refreshTask.value
-                guard let self, self.isActive else { return }
-                self.loadStorage()
-            }
-        }
-        startPolling()
     }
 
     func retryStorage() {
         loadStorage()
-        startPolling()
     }
 
-    func requestRefresh(updateWidget: Bool = true, request: PriceRefreshRequest = .quotes(.all)) {
+    func requestRefresh() {
+        requestRefresh(request: .quotes(.all, historyPair: selectedPair ?? settings.pairs.first))
+    }
+
+    private func requestRefresh(updateWidget: Bool = true, request: PriceRefreshRequest) {
         guard isActive, isReady, let persistence else { return }
         if let refreshTask, !refreshTask.isCancelled {
             reloadAfterRefresh = reloadAfterRefresh || updateWidget
@@ -86,12 +96,14 @@ final class PriceStore: ObservableObject {
         }
 
         let previousTask = refreshTask
+        let pendingLoad = loadingTask
         let id = UUID()
         refreshID = id
         reloadAfterRefresh = updateWidget
         isRefreshing = true
         refreshTask = Task { [weak self] in
             await previousTask?.value
+            await pendingLoad?.value
             guard let self else { return }
             defer {
                 if self.refreshID == id {
@@ -99,18 +111,21 @@ final class PriceStore: ObservableObject {
                     self.refreshTask = nil
                     self.reloadAfterRefresh = false
                 }
-                if !self.isActive { self.reloadWidgetIfNeeded() }
+                if !self.isActive || Task.isCancelled { self.reloadWidgetIfNeeded() }
             }
 
             do {
                 try Task.checkCancellation()
-                guard self.isActive, self.refreshID == id else { return }
+                guard self.isActive, self.isReady, self.refreshID == id else { return }
                 if case .catalog = request {
                     self.catalogError = nil
                 } else {
                     self.needsWidgetReload = true
                 }
-                try await PriceRefresh(store: persistence).refresh(request)
+                let refresh = PriceRefresh(store: persistence, session: self.session) { [weak self] quotes in
+                    await self?.showQuotes(quotes, for: id)
+                }
+                try await refresh.refresh(request)
                 try Task.checkCancellation()
                 guard self.isActive, self.refreshID == id else { return }
                 let snapshot = try await Task.detached(priority: .utility) {
@@ -118,15 +133,7 @@ final class PriceStore: ObservableObject {
                 }.value
                 try Task.checkCancellation()
                 guard self.isActive, self.refreshID == id else { return }
-                if self.catalog?.fetchedAt != snapshot.catalog?.fetchedAt ||
-                    self.catalog?.retryAt != snapshot.catalog?.retryAt {
-                    self.catalog = snapshot.catalog
-                }
-                self.cache = snapshot.cache
-                self.history = snapshot.history
-                self.retryAt = snapshot.retryAt
-                self.lastYahooRequest = snapshot.yahooLastRequestAt
-                self.yahooNextRequestAt = snapshot.yahooNextRequestAt
+                self.apply(snapshot)
                 if request.includesKrakenQuotes {
                     self.recordKrakenRefresh(snapshot)
                 }
@@ -143,6 +150,23 @@ final class PriceStore: ObservableObject {
                 self.pollingTask?.cancel()
             }
         }
+    }
+
+    private func showQuotes(_ quotes: QuoteCache, for id: UUID) {
+        guard isActive, refreshID == id, !Task.isCancelled else { return }
+        cache = quotes
+    }
+
+    private func apply(_ snapshot: SharedSnapshot) {
+        if catalog?.fetchedAt != snapshot.catalog?.fetchedAt || catalog?.retryAt != snapshot.catalog?.retryAt ||
+            catalog?.markets != snapshot.catalog?.markets {
+            catalog = snapshot.catalog
+        }
+        cache = snapshot.cache
+        if history.markets != snapshot.history.markets { history = snapshot.history }
+        retryAt = snapshot.retryAt
+        lastYahooRequest = snapshot.yahooLastRequestAt
+        if yahooNextRequestAt != snapshot.yahooNextRequestAt { yahooNextRequestAt = snapshot.yahooNextRequestAt }
     }
 
     private func recordKrakenRefresh(_ snapshot: SharedSnapshot) {
@@ -164,20 +188,23 @@ final class PriceStore: ObservableObject {
     }
 
     func prepareCatalog() async {
+        await loadingTask?.value
         await refreshTask?.value
         guard !Task.isCancelled, catalog?.isExpired() != false else { return }
         requestRefresh(updateWidget: false, request: .catalog)
         await refreshTask?.value
     }
 
-    func refreshHistory(for pair: TrackedPair) async {
+    func selectPair(_ pair: TrackedPair) async {
+        guard !Task.isCancelled else { return }
+        selectedPair = pair
+        guard !pair.isYahooMarket else { return }
+        await loadingTask?.value
         await refreshTask?.value
-        guard !Task.isCancelled, settings.refreshInterval > 0, let route = catalog?.route(for: pair) else { return }
         let now = Date()
-        let needsHistory = route.marketIDs.contains { id in
-            guard let market = history.markets[id] else { return true }
-            return now.timeIntervalSince(market.fetchedAt) >= 300 && (market.retryAt ?? .distantPast) <= now
-        }
+        guard !Task.isCancelled, selectedPair == pair, settings.refreshInterval > 0,
+              max(retryAt, automaticRetryAt) <= now, let route = catalog?.route(for: pair) else { return }
+        let needsHistory = route.marketIDs.contains { history.markets[$0]?.needsRefresh(at: now) ?? true }
         guard needsHistory else { return }
         requestRefresh(request: .history(pair))
         await refreshTask?.value
@@ -247,9 +274,14 @@ final class PriceStore: ObservableObject {
         if interval != 0 && interval < minimumInterval {
             return LocalizedMessage("settings.minimumIntervalError", .text(String(minimumInterval)))
         }
+        guard interval != settings.refreshInterval else { return nil }
         var updated = settings
         updated.refreshInterval = interval
         if let message = save(updated) { return message }
+        if interval == 0, let refreshTask {
+            refreshTask.cancel()
+            loadStorage()
+        }
         startPolling()
         return nil
     }
@@ -257,10 +289,10 @@ final class PriceStore: ObservableObject {
     func setLanguage(_ language: AppLanguage) -> LocalizedMessage? {
         guard language != settings.language else { return nil }
         do {
-            let store = try persistence ?? SharedStore()
-            try store.saveLanguage(language)
+            guard isReady, let persistence else { return LocalizedMessage("error.retryStorage") }
+            try persistence.saveLanguage(language)
             settings.language = language
-            WidgetCenter.shared.reloadTimelines(ofKind: AppIdentity.widgetKind)
+            reloadWidget()
             return nil
         } catch {
             return PriceError.message(for: error)
@@ -268,41 +300,51 @@ final class PriceStore: ObservableObject {
     }
 
     private func loadStorage() {
-        do {
-            let store = try SharedStore()
-            let snapshot = try store.readSnapshot()
-            persistence = store
-            settings = snapshot.settings
-            catalog = snapshot.catalog
-            cache = snapshot.cache
-            history = snapshot.history
-            retryAt = snapshot.retryAt
-            lastYahooRequest = snapshot.yahooLastRequestAt
-            yahooNextRequestAt = snapshot.yahooNextRequestAt
-            storageError = nil
-            isReady = true
-        } catch {
-            persistence = nil
-            if let storedSettings = try? SharedStore().readSettings() { settings = storedSettings }
-            storageError = PriceError.message(for: error)
-            isReady = false
+        guard loadingTask == nil else { return }
+        let existingStore = persistence
+        let previousSettings = settings
+        let previous = refreshTask
+        storageError = nil
+        loadingTask = Task { [weak self] in
+            await previous?.value
+            do {
+                let (store, snapshot) = try await Task.detached(priority: .userInitiated) {
+                    let store = try existingStore ?? SharedStore()
+                    return (store, try store.readSnapshot())
+                }.value
+                guard let self, !Task.isCancelled else { return }
+                self.loadingTask = nil
+                self.persistence = store
+                if self.settings == previousSettings && self.settings != snapshot.settings {
+                    self.settings = snapshot.settings
+                }
+                self.apply(snapshot)
+                self.isReady = true
+                self.startPolling()
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.loadingTask = nil
+                self.storageError = PriceError.message(for: error)
+                self.isReady = false
+                self.pollingTask?.cancel()
+            }
         }
     }
 
     private func save(_ updated: AppSettings) -> LocalizedMessage? {
-        guard let persistence else {
+        guard isReady, let persistence else {
             return LocalizedMessage("error.retryStorage")
         }
         do {
             try persistence.saveSettings(updated)
-            let snapshot = try persistence.readSnapshot()
-            settings = snapshot.settings
-            cache = snapshot.cache
-            history = snapshot.history
-            lastYahooRequest = snapshot.yahooLastRequestAt
-            yahooNextRequestAt = snapshot.yahooNextRequestAt
-            needsWidgetReload = false
-            WidgetCenter.shared.reloadTimelines(ofKind: AppIdentity.widgetKind)
+            if Set(updated.pairs) != Set(settings.pairs) {
+                loadingTask?.cancel()
+                loadingTask = nil
+                apply(try persistence.readSnapshot())
+            }
+            settings = updated
+            if refreshTask == nil { needsWidgetReload = false }
+            reloadWidget()
             return nil
         } catch {
             storageError = PriceError.message(for: error)
@@ -315,7 +357,7 @@ final class PriceStore: ObservableObject {
     private func reloadWidgetIfNeeded() {
         guard needsWidgetReload else { return }
         needsWidgetReload = false
-        WidgetCenter.shared.reloadTimelines(ofKind: AppIdentity.widgetKind)
+        reloadWidget()
     }
 
     func updatePowerMode() {
@@ -328,34 +370,36 @@ final class PriceStore: ObservableObject {
     private func startPolling() {
         pollingTask?.cancel()
         pollingTask = nil
-        guard isActive, isReady, effectiveInterval > 0, !settings.pairs.isEmpty else { return }
+        guard isActive, isReady, loadingTask == nil, effectiveInterval > 0, !settings.pairs.isEmpty else { return }
 
         pollingTask = Task { [weak self] in
-            guard let self else { return }
-            do {
-                while self.isActive && self.isReady && self.effectiveInterval > 0 {
-                    await self.refreshTask?.value
-                    try Task.checkCancellation()
-                    guard self.isActive, self.isReady, self.effectiveInterval > 0 else { return }
-                    let schedule = self.settings.refreshSchedule(
-                        interval: self.effectiveInterval,
-                        lastKrakenRefresh: self.lastKrakenRefresh,
-                        krakenRetryAt: max(self.retryAt, self.automaticRetryAt),
-                        lastYahooRequest: self.lastYahooRequest,
-                        yahooNextRequestAt: self.yahooNextRequestAt
-                    )
-                    let due = schedule.dueSources(at: Date())
-                    if !due.isEmpty {
-                        self.requestRefresh(updateWidget: false, request: .quotes(due))
-                    } else if let nextDate = schedule.nextDate {
-                        try await Task.sleep(for: .seconds(max(0.25, nextDate.timeIntervalSinceNow)), tolerance: .milliseconds(250))
-                    } else {
-                        return
-                    }
+            while !Task.isCancelled {
+                await self?.refreshTask?.value
+                guard !Task.isCancelled, let delay = self?.pollDelay() else { return }
+                if delay > 0 {
+                    do {
+                        try await Task.sleep(for: .seconds(delay), tolerance: .milliseconds(250))
+                    } catch { return }
                 }
-            } catch {
-                return
             }
         }
+    }
+
+    // Do not retain the store across a sleep, which can last up to a day.
+    private func pollDelay() -> TimeInterval? {
+        guard isActive, isReady, loadingTask == nil, effectiveInterval > 0 else { return nil }
+        let schedule = settings.refreshSchedule(
+            interval: effectiveInterval,
+            lastKrakenRefresh: lastKrakenRefresh,
+            krakenRetryAt: max(retryAt, automaticRetryAt),
+            lastYahooRequest: lastYahooRequest,
+            yahooNextRequestAt: yahooNextRequestAt
+        )
+        let due = schedule.dueSources(at: Date())
+        if !due.isEmpty {
+            requestRefresh(updateWidget: false, request: .quotes(due, historyPair: selectedPair ?? settings.pairs.first))
+            return 0
+        }
+        return schedule.nextDate.map { min(86_400, max(0.25, $0.timeIntervalSinceNow)) }
     }
 }

@@ -59,8 +59,8 @@ extension EnvironmentValues {
 }
 
 // Persist the key and its inputs so cached messages follow the current language.
-struct LocalizedMessage: Codable, Sendable {
-    enum Argument: Codable, Sendable {
+struct LocalizedMessage: Codable, Equatable, Sendable {
+    enum Argument: Codable, Equatable, Sendable {
         case text(String)
         case date(Date)
         case message(LocalizedMessage)

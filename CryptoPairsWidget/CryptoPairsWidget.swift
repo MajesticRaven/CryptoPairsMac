@@ -38,6 +38,40 @@ private struct PriceEntry: TimelineEntry {
     }
 }
 
+// Join the market histories once per visible pair, then clip the same
+// points to each future timeline entry's 24-hour window.
+private struct WidgetPage {
+    private let rows: [(pair: TrackedPair, quote: Quote?, points: [HistoryPoint], error: LocalizedMessage?)]
+    private let page: Int
+    private let pageCount: Int
+    private let message: LocalizedMessage?
+    private let language: AppLanguage
+
+    init(family: WidgetFamily) throws {
+        let size: WidgetPageSize = family == .systemLarge ? .large : .medium
+        let snapshot = try SharedStore().readSnapshot(widgetSize: size)
+        let count = snapshot.settings.pairs.count
+        page = snapshot.pages.page(for: size, pairCount: count)
+        pageCount = size.pageCount(for: count)
+        language = snapshot.settings.language
+        message = snapshot.cache.message
+        let pairs = snapshot.pages.visiblePairs(snapshot.settings.pairs, size: size)
+        rows = pairs.map { pair in
+            let id = pair.id.uuidString
+            let points = snapshot.catalog?.route(for: pair)?.history(from: snapshot.history.markets) ?? []
+            return (pair, snapshot.cache.quotes[id], points, snapshot.cache.errors[id])
+        }
+    }
+
+    func entry(at now: Date) -> PriceEntry {
+        let visible = rows.map { row in
+            WidgetRow(pair: row.pair, quote: row.quote,
+                      history: PriceHistory(points: row.points, quote: row.quote, now: now), error: row.error)
+        }
+        return PriceEntry(date: now, rows: visible, page: page, pageCount: pageCount, error: message, language: language)
+    }
+}
+
 private struct PriceProvider: TimelineProvider {
     func placeholder(in context: Context) -> PriceEntry { .preview }
 
@@ -47,40 +81,25 @@ private struct PriceProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PriceEntry>) -> Void) {
         do {
-            let snapshot = try SharedStore().readSnapshot()
+            let page = try WidgetPage(family: context.family)
             let now = Date()
-            let entry = makeEntry(snapshot: snapshot, family: context.family, now: now)
+            let entry = page.entry(at: now)
             let expirationDates = Set(entry.rows.flatMap { $0.history.cacheExpirationDates })
             let expiredEntries = expirationDates.filter { $0 > now }.sorted().map {
-                makeEntry(snapshot: snapshot, family: context.family, now: $0)
+                page.entry(at: $0)
             }
             completion(Timeline(entries: [entry] + expiredEntries, policy: .never))
         } catch {
-            completion(Timeline(entries: [errorEntry(error)], policy: .never))
+            completion(Timeline(entries: [errorEntry(error)], policy: .after(Date().addingTimeInterval(900))))
         }
     }
 
     private func readEntry(family: WidgetFamily) -> PriceEntry {
         do {
-            return makeEntry(snapshot: try SharedStore().readSnapshot(), family: family, now: Date())
+            return try WidgetPage(family: family).entry(at: Date())
         } catch {
             return errorEntry(error)
         }
-    }
-
-    private func makeEntry(snapshot: SharedSnapshot, family: WidgetFamily, now: Date) -> PriceEntry {
-        let size: WidgetPageSize = family == .systemLarge ? .large : .medium
-        let pairCount = snapshot.settings.pairs.count
-        let page = snapshot.pages.page(for: size, pairCount: pairCount)
-        let pairs = snapshot.settings.pairs.dropFirst(page * size.rawValue).prefix(size.rawValue)
-        let rows = pairs.map { pair in
-            let quote = snapshot.cache.quotes[pair.id.uuidString]
-            let points = snapshot.catalog?.route(for: pair)?.history(from: snapshot.history.markets) ?? []
-            return WidgetRow(pair: pair, quote: quote, history: PriceHistory(points: points, quote: quote, now: now),
-                             error: snapshot.cache.errors[pair.id.uuidString])
-        }
-        return PriceEntry(date: now, rows: rows, page: page, pageCount: size.pageCount(for: pairCount),
-                          error: snapshot.cache.message, language: snapshot.settings.language)
     }
 
     private func errorEntry(_ error: Error) -> PriceEntry {
@@ -160,7 +179,7 @@ private struct MarketWidgetView: View {
                 }
             }
             if row.history.points.count > 1 {
-                PriceSparkline(points: row.history.points, referenceDate: row.history.referenceDate)
+                PriceSparkline(history: row.history)
                     .frame(height: 58)
                     .environment(\.colorScheme, .dark)
             } else {
@@ -183,7 +202,7 @@ private struct MarketWidgetView: View {
                     .frame(width: 78, alignment: .leading)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if row.history.points.count > 1 {
-                    PriceSparkline(points: row.history.points, referenceDate: row.history.referenceDate)
+                    PriceSparkline(history: row.history)
                         .environment(\.colorScheme, .dark)
                         .frame(maxWidth: .infinity).frame(height: 23)
                 } else {

@@ -26,7 +26,7 @@ struct RefreshPricesIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         try await updateWidget { store in
-            try await PriceRefresh(store: store).refresh()
+            try await PriceRefresh(store: store).refresh(.widget)
         }
         return .result()
     }

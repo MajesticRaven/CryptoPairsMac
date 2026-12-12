@@ -4,6 +4,7 @@ struct ContentView: View {
     @EnvironmentObject private var prices: PriceStore
     @Environment(\.translations) private var l10n
     @State private var selection: UUID?
+    @State private var pendingSelection: UUID?
     @State private var showingEditor = false
     @State private var editingPair: TrackedPair?
     @State private var search = ""
@@ -27,6 +28,7 @@ struct ContentView: View {
                     Spacer()
                     Button(action: addPair) { Image(systemName: "plus") }
                     .buttonStyle(.borderless)
+                    .disabled(!prices.isReady)
                     .help(l10n.text("action.addPair"))
                     .accessibilityLabel(l10n.text("action.addPair"))
                 }
@@ -75,7 +77,9 @@ struct ContentView: View {
         } detail: {
             ZStack {
                 MarketBackdrop()
-                if !prices.isReady {
+                if !prices.isReady && prices.storageError == nil {
+                    ProgressView()
+                } else if !prices.isReady {
                     ContentUnavailableView {
                         Label(l10n.text("error.storageUnavailable"), systemImage: "externaldrive.badge.exclamationmark")
                     } description: {
@@ -105,11 +109,18 @@ struct ContentView: View {
                 .environmentObject(prices)
         }
         .onOpenURL { url in
-            guard url.scheme == "cryptopairsmac", let id = UUID(uuidString: url.lastPathComponent),
-                  prices.settings.pairs.contains(where: { $0.id == id }) else { return }
-            selection = id
+            guard url.scheme == "cryptopairsmac", url.host == "pair", let id = UUID(uuidString: url.lastPathComponent),
+                  !prices.isReady || prices.settings.pairs.contains(where: { $0.id == id }) else { return }
+            search = ""
+            if prices.isReady { selection = id }
+            else { pendingSelection = id }
         }
-        .onChange(of: prices.settings.pairs) { _, pairs in
+        .onChange(of: prices.isReady) { _, ready in
+            guard ready, let pendingSelection else { return }
+            if prices.settings.pairs.contains(where: { $0.id == pendingSelection }) { selection = pendingSelection }
+            self.pendingSelection = nil
+        }
+        .onChange(of: prices.settings.pairs, initial: true) { _, pairs in
             if !pairs.contains(where: { $0.id == selection }) { selection = pairs.first?.id }
         }
         .alert(l10n.text("error.saveFailed"), isPresented: Binding(

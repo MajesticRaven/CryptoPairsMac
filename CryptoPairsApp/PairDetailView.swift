@@ -40,7 +40,7 @@ struct PairDetailView: View {
         }
         .foregroundStyle(.white)
         .task(id: pair) {
-            if !pair.isYahooMarket { await prices.refreshHistory(for: pair) }
+            await prices.selectPair(pair)
         }
     }
 
@@ -75,7 +75,7 @@ struct PairDetailView: View {
                      ?? l10n.text("quote.waiting"))
                     .font(.caption).foregroundStyle(.white.opacity(0.55))
                 Button {
-                    prices.requestRefresh(request: .quotes(.all, historyPair: pair.isYahooMarket ? nil : pair))
+                    prices.requestRefresh()
                 } label: {
                     if prices.isRefreshing { ProgressView().controlSize(.small) }
                     else { Image(systemName: "arrow.clockwise") }
@@ -95,9 +95,9 @@ struct PairDetailView: View {
                 if data.points.count > 1 {
                     MarketDayChart(history: data, currency: pair.quote)
                     HStack {
-                        Text(l10n.text("chart.minimum", data.points.map(\.value).min().map(formatPrice) ?? "—"))
+                        Text(l10n.text("chart.minimum", data.minimum.map(formatPrice) ?? "—"))
                         Spacer()
-                        Text(l10n.text("chart.maximum", data.points.map(\.value).max().map(formatPrice) ?? "—"))
+                        Text(l10n.text("chart.maximum", data.maximum.map(formatPrice) ?? "—"))
                     }
                     .font(.caption).foregroundStyle(.white.opacity(0.65)).monospacedDigit()
                     if !data.isComplete {
@@ -213,12 +213,11 @@ private struct MarketDayChart: View {
         self.currency = currency
         var segment = 0
         samples = history.points.enumerated().map { index, point in
-            if index > 0 && point.date.timeIntervalSince(history.points[index - 1].date) > 600 { segment += 1 }
+            if index > 0 && point.date.timeIntervalSince(history.points[index - 1].date) > MarketHistory.candleInterval { segment += 1 }
             return (index, point.date, NSDecimalNumber(decimal: point.value).doubleValue, segment)
         }
-        let values = samples.map(\.value)
-        let low = values.min() ?? 0
-        let high = values.max() ?? 1
+        let low = NSDecimalNumber(decimal: history.minimum ?? 0).doubleValue
+        let high = NSDecimalNumber(decimal: history.maximum ?? 1).doubleValue
         let padding = max((high - low) * 0.15, max(abs(high) * 0.0001, 1e-15))
         range = (low - padding)...(high + padding)
     }
@@ -238,9 +237,12 @@ private struct MarketDayChart: View {
                         .font(.caption).monospacedDigit()
                 }
             }
+            let timeLabel = l10n.text("chart.time")
+            let priceLabel = l10n.text("chart.price")
+            let segmentLabel = l10n.text("chart.segment")
             Chart {
                 ForEach(samples, id: \.index) { sample in
-                    LineMark(x: .value(l10n.text("chart.time"), sample.date), y: .value(l10n.text("chart.price"), sample.value), series: .value(l10n.text("chart.segment"), sample.segment))
+                    LineMark(x: .value(timeLabel, sample.date), y: .value(priceLabel, sample.value), series: .value(segmentLabel, sample.segment))
                         .foregroundStyle(color).lineStyle(StrokeStyle(lineWidth: 2))
                 }
                 if let selectedDate {
