@@ -1,8 +1,7 @@
 import Foundation
 
 struct YahooAPI {
-    static let shared = YahooAPI()
-    private let session: URLSession = .shared
+    let session: URLSession
 
     private struct Response: Decodable {
         let chart: Chart

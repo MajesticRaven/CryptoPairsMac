@@ -107,15 +107,17 @@ private struct CurrencyPicker: View {
 
     private var results: [String] {
         let common = ["BTC", "ETH", "NEAR", "SOL", "USD", "EUR", "USDT", "USDC"]
-        let sorted = common.filter { assets.contains($0) } + assets.filter { !common.contains($0) }
-        return sorted.filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
+        let matching = search.isEmpty ? assets : assets.filter { $0.localizedCaseInsensitiveContains(search) }
+        let popular = Set(common)
+        return common.filter { matching.contains($0) } + matching.filter { !popular.contains($0) }
     }
 
     var body: some View {
+        let visible = results
         VStack(spacing: 0) {
             TextField(l10n.text("editor.searchCurrency"), text: $search)
                 .textFieldStyle(.roundedBorder).padding(12)
-            List(results, id: \.self, selection: $picked) { asset in
+            List(visible, id: \.self, selection: $picked) { asset in
                 HStack {
                     Text(asset)
                     Spacer()
@@ -129,7 +131,7 @@ private struct CurrencyPicker: View {
                 selection = asset
                 dismiss()
             }
-            .overlay { if results.isEmpty { Text(l10n.text("editor.noResults")).foregroundStyle(.secondary) } }
+            .overlay { if visible.isEmpty { Text(l10n.text("editor.noResults")).foregroundStyle(.secondary) } }
         }
         .frame(width: 250, height: 330)
     }

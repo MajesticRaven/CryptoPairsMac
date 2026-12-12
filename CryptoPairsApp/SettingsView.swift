@@ -64,7 +64,10 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 530, height: 650)
-        .onAppear { customInterval = String(max(5, prices.settings.refreshInterval)) }
+        .disabled(!prices.isReady)
+        .onChange(of: prices.settings.refreshInterval, initial: true) { _, interval in
+            customInterval = String(max(prices.minimumInterval, interval))
+        }
     }
 
     private func save(_ value: Int) {

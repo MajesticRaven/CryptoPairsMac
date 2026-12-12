@@ -47,7 +47,7 @@ struct CryptoPairsApp: App {
             CommandGroup(after: .newItem) {
                 Button(translations.text("action.refresh")) { prices.requestRefresh() }
                     .keyboardShortcut("r", modifiers: .command)
-                    .disabled(prices.isRefreshing)
+                    .disabled(!prices.isReady || prices.isRefreshing || prices.settings.pairs.isEmpty)
             }
         }
 

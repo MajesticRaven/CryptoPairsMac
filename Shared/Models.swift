@@ -90,7 +90,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     ]
 }
 
-struct Market: Codable, Identifiable, Sendable {
+struct Market: Codable, Identifiable, Equatable, Sendable {
     let id: String
     let base: String
     let quote: String
@@ -101,11 +101,32 @@ struct MarketCatalog: Codable, Sendable {
     let fetchedAt: Date
     let markets: [Market]
     let retryAt: Date?
+    private struct Symbol: Hashable, Sendable {
+        let base: String
+        let quote: String
+    }
+    private let marketIDs: [Symbol: String]
+    private enum CodingKeys: CodingKey { case fetchedAt, markets, retryAt }
 
     init(fetchedAt: Date, markets: [Market], retryAt: Date? = nil) {
         self.fetchedAt = fetchedAt
         self.markets = markets
         self.retryAt = retryAt
+        var index: [Symbol: String] = [:]
+        index.reserveCapacity(markets.count)
+        // Keep the first match, just as a lookup in the sorted catalog would.
+        for market in markets {
+            let symbol = Symbol(base: market.base, quote: market.quote)
+            if index[symbol] == nil { index[symbol] = market.id }
+        }
+        marketIDs = index
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(fetchedAt: values.decode(Date.self, forKey: .fetchedAt),
+                      markets: values.decode([Market].self, forKey: .markets),
+                      retryAt: values.decodeIfPresent(Date.self, forKey: .retryAt))
     }
 
     func isExpired(at date: Date = Date()) -> Bool {
@@ -118,29 +139,32 @@ struct MarketCatalog: Codable, Sendable {
 
     func route(for pair: TrackedPair) -> PriceRoute? {
         guard !pair.isYahooMarket, pair.base != pair.quote else { return nil }
-        if let market = markets.first(where: { $0.base == pair.base && $0.quote == pair.quote }) {
-            return PriceRoute(numerator: PriceLeg(marketID: market.id, inverted: false), denominator: nil)
+        if let direct = leg(base: pair.base, quote: pair.quote) {
+            return PriceRoute(numerator: direct, denominator: nil)
         }
-        if let market = markets.first(where: { $0.base == pair.quote && $0.quote == pair.base }) {
-            return PriceRoute(numerator: PriceLeg(marketID: market.id, inverted: true), denominator: nil)
-        }
-        guard let base = dollarLeg(for: pair.base), let quote = dollarLeg(for: pair.quote) else { return nil }
+        guard let base = leg(base: pair.base, quote: "USD"),
+              let quote = leg(base: pair.quote, quote: "USD") else { return nil }
         return PriceRoute(numerator: base, denominator: quote)
     }
 
-    private func dollarLeg(for asset: String) -> PriceLeg? {
-        if asset == "USD" { return PriceLeg(marketID: nil, inverted: false) }
-        if let market = markets.first(where: { $0.base == asset && $0.quote == "USD" }) {
-            return PriceLeg(marketID: market.id, inverted: false)
+    private func leg(base: String, quote: String) -> PriceLeg? {
+        if let id = marketIDs[Symbol(base: base, quote: quote)] {
+            return PriceLeg(marketID: id, inverted: false)
         }
-        if let market = markets.first(where: { $0.base == "USD" && $0.quote == asset }) {
-            return PriceLeg(marketID: market.id, inverted: true)
+        if let id = marketIDs[Symbol(base: quote, quote: base)] {
+            return PriceLeg(marketID: id, inverted: true)
         }
         return nil
     }
 
     func uniqueMarketIDs(for pairs: [TrackedPair]) -> [String] {
-        Array(Set(pairs.compactMap { route(for: $0) }.flatMap(\.marketIDs))).sorted()
+        var ids = Set<String>()
+        for pair in pairs {
+            guard let route = route(for: pair) else { continue }
+            ids.insert(route.numerator.marketID)
+            if let id = route.denominator?.marketID { ids.insert(id) }
+        }
+        return ids.sorted()
     }
 
     func minimumInterval(for pairs: [TrackedPair]) -> Int {
@@ -152,13 +176,14 @@ struct MarketCatalog: Codable, Sendable {
 }
 
 struct PriceLeg: Sendable {
-    let marketID: String?
+    let marketID: String
     let inverted: Bool
 
-    func value(prices: [String: Decimal]) -> Decimal? {
-        guard let marketID else { return 1 }
-        guard let price = prices[marketID], !price.isNaN, price > 0 else { return nil }
-        return inverted ? 1 / price : price
+    func value(_ price: Decimal?) -> Decimal? {
+        guard let price, !price.isNaN, price > 0 else { return nil }
+        guard inverted else { return price }
+        let result = 1 / price
+        return result.isNaN || result <= 0 ? nil : result
     }
 }
 
@@ -166,31 +191,32 @@ struct PriceRoute: Sendable {
     let numerator: PriceLeg
     let denominator: PriceLeg?
 
-    var marketIDs: [String] { [numerator.marketID, denominator?.marketID].compactMap { $0 } }
+    var marketIDs: [String] { denominator.map { [numerator.marketID, $0.marketID] } ?? [numerator.marketID] }
     var isCalculated: Bool { denominator != nil || numerator.inverted }
 
     func value(prices: [String: Decimal]) -> Decimal? {
-        guard let base = numerator.value(prices: prices) else { return nil }
-        if let denominator {
-            guard let quote = denominator.value(prices: prices), quote > 0 else { return nil }
-            let value = base / quote
-            return value.isNaN || value <= 0 ? nil : value
-        }
-        return base.isNaN || base <= 0 ? nil : base
+        value(prices[numerator.marketID], denominator.flatMap { prices[$0.marketID] })
+    }
+
+    private func value(_ first: Decimal?, _ second: Decimal?) -> Decimal? {
+        guard let base = numerator.value(first) else { return nil }
+        guard let denominator else { return base }
+        guard let quote = denominator.value(second) else { return nil }
+        let value = base / quote
+        return value.isNaN || value <= 0 ? nil : value
     }
 
     func history(from markets: [String: MarketHistory]) -> [HistoryPoint] {
-        guard let firstMarketID = marketIDs.first,
-              let firstHistory = markets[firstMarketID] else { return [] }
-        var pricesByDate: [Date: [String: Decimal]] = [:]
-        for marketID in Set(marketIDs) {
-            guard let history = markets[marketID] else { return [] }
-            for point in history.points {
-                pricesByDate[point.date, default: [:]][marketID] = point.value
-            }
+        guard let points = markets[numerator.marketID]?.points else { return [] }
+        if !isCalculated { return points.filter { !$0.value.isNaN && $0.value > 0 } }
+        var pricesByDate: [Date: Decimal] = [:]
+        if let denominator {
+            guard let other = markets[denominator.marketID]?.points else { return [] }
+            pricesByDate.reserveCapacity(other.count)
+            for point in other { pricesByDate[point.date] = point.value }
         }
-        return firstHistory.points.compactMap { point in
-            guard let prices = pricesByDate[point.date], let value = value(prices: prices) else { return nil }
+        return points.compactMap { point in
+            guard let value = value(point.value, pricesByDate[point.date]) else { return nil }
             return HistoryPoint(date: point.date, value: value)
         }
     }
@@ -201,11 +227,20 @@ struct HistoryPoint: Codable, Hashable, Sendable {
     let value: Decimal
 }
 
-struct MarketHistory: Codable, Sendable {
+struct MarketHistory: Codable, Equatable, Sendable {
+    static let candleInterval: TimeInterval = 300
     let points: [HistoryPoint]
     let fetchedAt: Date
     var retryAt: Date?
     var error: LocalizedMessage?
+
+    func needsRefresh(at now: Date) -> Bool {
+        guard (retryAt ?? .distantPast) <= now else { return false }
+        // Candles close on UTC boundaries, independently of when the last
+        // request happened to finish.
+        let current = floor(now.timeIntervalSince1970 / Self.candleInterval)
+        return floor(fetchedAt.timeIntervalSince1970 / Self.candleInterval) < current
+    }
 
     init(points: [HistoryPoint], fetchedAt: Date, retryAt: Date? = nil, error: LocalizedMessage? = nil) {
         self.points = points
@@ -217,6 +252,16 @@ struct MarketHistory: Codable, Sendable {
 
 struct HistoryCache: Codable, Sendable {
     var markets: [String: MarketHistory] = [:]
+
+    func refreshOrder(_ left: String, _ right: String) -> Bool {
+        func priority(_ id: String) -> Date {
+            guard let history = markets[id] else { return .distantPast }
+            return max(history.fetchedAt, history.retryAt ?? .distantPast)
+        }
+        let a = priority(left)
+        let b = priority(right)
+        return a == b ? left < right : a < b
+    }
 }
 
 struct Quote: Codable, Hashable, Sendable {

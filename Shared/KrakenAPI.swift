@@ -2,11 +2,33 @@ import Foundation
 
 struct KrakenAPI {
     let store: SharedStore
-    private let session: URLSession = .shared
+    let session: URLSession
 
     private struct Response<T: Decodable>: Decodable {
         let error: [String]
         let result: T?
+
+        private enum CodingKeys: CodingKey { case error, result }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            error = try values.decode([String].self, forKey: .error)
+            // A provider error may come with an empty result of a different type.
+            result = error.isEmpty ? try values.decode(T.self, forKey: .result) : nil
+        }
+    }
+
+    private static let priceLocale = Locale(identifier: "en_US_POSIX")
+
+    // Decimal(string:) also accepts numeric prefixes such as "12.5oops".
+    static func parsePrice(_ raw: String) -> Decimal? {
+        var separator = false
+        for byte in raw.utf8 {
+            if byte == UInt8(ascii: ".") && !separator { separator = true }
+            else if !(UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) { return nil }
+        }
+        guard let value = Decimal(string: raw, locale: priceLocale), !value.isNaN, value > 0 else { return nil }
+        return value
     }
 
     private struct CatalogMarket: Decodable {
@@ -32,8 +54,7 @@ struct KrakenAPI {
             _ = try values.decode(String.self) // Low
             let rawClose = try values.decode(String.self)
             guard timestamp > 0,
-                  let close = Decimal(string: rawClose, locale: Locale(identifier: "en_US_POSIX")),
-                  !close.isNaN, close > 0 else {
+                  let close = KrakenAPI.parsePrice(rawClose) else {
                 throw PriceError.invalidResponse
             }
             openedAt = Date(timeIntervalSince1970: TimeInterval(timestamp))
@@ -82,8 +103,7 @@ struct KrakenAPI {
         var prices: [String: Decimal] = [:]
         for market in markets {
             guard let raw = tickers[market.id]?.c.first,
-                  let value = Decimal(string: raw, locale: Locale(identifier: "en_US_POSIX")),
-                  !value.isNaN, value > 0 else { continue }
+                  let value = Self.parsePrice(raw) else { continue }
             prices[market.id] = value
         }
         return prices
@@ -99,14 +119,17 @@ struct KrakenAPI {
                 URLQueryItem(name: "since", value: String(Int(cutoff.timeIntervalSince1970) - 600))
             ]
         )
-        guard let candles = result.candles[market.id], !candles.isEmpty else {
+        guard let candles = result.candles[market.id], candles.count > 1,
+              let current = candles.last, current.openedAt <= Date().addingTimeInterval(60),
+              zip(candles, candles.dropFirst()).allSatisfy({ $0.openedAt < $1.openedAt }) else {
             throw PriceError.invalidResponse
         }
         // Kraken always includes the unfinished current candle as its last entry.
         let completed = candles.dropLast().map {
-            HistoryPoint(date: $0.openedAt.addingTimeInterval(300), value: $0.close)
+            HistoryPoint(date: $0.openedAt.addingTimeInterval(MarketHistory.candleInterval), value: $0.close)
         }
         var points = completed.filter { $0.date >= cutoff }
+        guard !points.isEmpty else { throw PriceError.invalidResponse }
         if let baseline = completed.last(where: { $0.date < cutoff }) {
             points.insert(baseline, at: 0)
         }
